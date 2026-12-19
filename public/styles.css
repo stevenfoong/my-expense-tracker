@@ -306,3 +306,14 @@ input.include { width: 20px; height: 20px; flex: none; accent-color: var(--accen
 .changes { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: .88rem; }
 .update-banner { display: block; width: 100%; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit;
   font-weight: 600; padding: 10px 16px; cursor: pointer; text-align: center; }
+
+/* Clickable category bars */
+button.bar-row { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 4px 6px;
+  margin: 0 -6px; border-radius: 8px; cursor: pointer; box-sizing: content-box; }
+button.bar-row:hover, button.bar-row:focus-visible { background: var(--surface-2); outline: none; }
+button.bar-row[aria-pressed="true"] { background: var(--accent-soft); }
+button.bar-row[aria-pressed="true"] .bar-label { font-weight: 700; }
+button.bar-row.dim { opacity: .45; }
+#by-cat { display: grid; gap: 2px; }
+#cat-bar { background: var(--accent-soft); color: var(--text); }
+.search-bar .btn { white-space: nowrap; flex: none; }

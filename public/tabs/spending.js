@@ -45,6 +45,7 @@ async function mount(root) {
           <select id="filter" aria-label="Filter by category"><option value="">All categories</option></select>
         </div>
       </div>
+      <div class="search-bar" id="cat-bar" hidden></div>
       <div class="search-bar" id="search-bar" hidden></div>
       <ul class="list" id="list"></ul>
     </div>`;
@@ -119,11 +120,16 @@ function renderSummary() {
 
   el.querySelector('#by-cat-card').hidden = entries.length === 0;
   el.querySelector('#by-cat').innerHTML = entries.map(([c, v]) => `
-    <div class="bar-row">
+    <button type="button" class="bar-row cat-pick" data-cat="${esc(c)}" aria-pressed="false" title="Show only ${esc(c)}">
       <span class="bar-label">${esc(c)}</span>
       <span class="bar-track"><span class="bar-fill" style="width:${(v / max) * 100}%"></span></span>
       <span class="bar-value">${money(v, main)}</span>
-    </div>`).join('');
+    </button>`).join('');
+  el.querySelectorAll('.cat-pick').forEach((b) => b.addEventListener('click', () => {
+    // Tap a category to filter the list; tap it again to show all
+    const current = el.querySelector('#filter').value;
+    setCategory(current === b.dataset.cat ? '' : b.dataset.cat, true);
+  }));
 
   const filter = el.querySelector('#filter');
   const current = filter.value;
@@ -131,8 +137,22 @@ function renderSummary() {
   filter.innerHTML = '<option value="">All categories</option>' + cats.map((c) => `<option ${c === current ? 'selected' : ''}>${esc(c)}</option>`).join('');
 }
 
+/** Sets the category filter (from a category bar, the dropdown or Show all) and refreshes the list. */
+function setCategory(cat, scroll = false) {
+  const filter = el.querySelector('#filter');
+  if (cat && ![...filter.options].some((o) => o.value === cat || o.text === cat)) filter.add(new Option(cat, cat));
+  filter.value = cat;
+  renderList();
+  if (scroll && cat) el.querySelector('#list').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderList() {
   const f = el.querySelector('#filter').value;
+  // Highlight the chosen category bar and dim the others
+  el.querySelectorAll('.cat-pick').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.cat === f));
+    b.classList.toggle('dim', Boolean(f) && b.dataset.cat !== f);
+  });
   const list = el.querySelector('#list');
   const bar = el.querySelector('#search-bar');
   const q = parseQuery(el.querySelector('#search').value);
@@ -141,6 +161,17 @@ function renderList() {
   const shown = source
     .filter((r) => !f || (r.category || 'Uncategorised') === f)
     .filter((r) => allMonths || matches(r, q));
+
+  const catBar = el.querySelector('#cat-bar');
+  if (f) {
+    const sum = shown.reduce((t, r) => t + (r.total || 0), 0);
+    catBar.hidden = false;
+    catBar.innerHTML = `<span>Showing <strong>${esc(f)}</strong> · ${shown.length} receipt${shown.length === 1 ? '' : 's'} · ${money(sum, homeCurrency)}</span>
+      <button type="button" class="btn ghost small" data-act="show-all">Show all</button>`;
+    catBar.querySelector('[data-act="show-all"]').addEventListener('click', () => setCategory(''));
+  } else {
+    catBar.hidden = true;
+  }
 
   if (q) {
     const sum = shown.reduce((t, r) => t + (r.total || 0), 0);
